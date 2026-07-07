@@ -135,7 +135,7 @@ export const Ipod: React.FC = () => {
         }
       }
       
-      const audioSongs = state.library.filter(s => s.mediaType !== 'video');
+      const audioSongs = state.library.filter(s => s.mediaType !== 'video' && s.mediaType !== 'podcast' && s.mediaType !== 'podcast_show');
       const videoSongs = state.library.filter(s => s.mediaType === 'video');
 
       const songsMenu = newMenus['songs'];
@@ -179,6 +179,37 @@ export const Ipod: React.FC = () => {
             storageMenu.items = [{ id: 'no_songs', label: 'Library Empty', type: 'info', image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&q=80&w=400&h=400' }];
          }
       }
+      
+      const podcastShows = state.library.filter(s => s.mediaType === 'podcast_show');
+      const podcastsMenu = newMenus['podcasts'];
+      if (podcastsMenu) {
+        const searchItem = podcastsMenu.items.find(i => i.id === 'search_podcasts_view');
+        const showItems = podcastShows.map(show => ({
+          id: `menu_podcast_${show.id}`,
+          label: show.title,
+          type: 'menu' as const,
+          target: `podcast_${show.id}`,
+          hasChevron: true,
+          image: show.coverArt || 'https://images.unsplash.com/photo-1593697972679-c4041d132a46?auto=format&fit=crop&q=80&w=400&h=400'
+        }));
+        podcastsMenu.items = searchItem ? [searchItem, ...showItems] : showItems;
+
+        podcastShows.forEach(show => {
+           newMenus[`podcast_${show.id}`] = {
+             id: `podcast_${show.id}`,
+             title: show.title,
+             items: [
+               { 
+                 id: `podcast_episodes_view_${show.id}`, 
+                 label: 'Episodes', 
+                 type: 'custom', 
+                 value: show.url, 
+                 image: show.coverArt 
+               }
+             ]
+           };
+        });
+      }
 
       return newMenus;
     });
@@ -219,6 +250,12 @@ export const Ipod: React.FC = () => {
       return;
     }
 
+    if (activeMenu.items.length === 1 && (activeMenu.items[0].id === 'search_view' || activeMenu.items[0].id === 'search_podcasts_view' || activeMenu.items[0].id.startsWith('podcast_episodes_view_'))) {
+      const event = new KeyboardEvent('keydown', { key: direction === 1 ? 'ArrowDown' : 'ArrowUp' });
+      window.dispatchEvent(event);
+      return;
+    }
+
     setState(prev => {
       const itemsCount = activeMenu.items.length;
       if (itemsCount === 0) return prev;
@@ -239,6 +276,12 @@ export const Ipod: React.FC = () => {
   const handleCenterClick = () => {
     if (activeMenu.items.length === 1 && activeMenu.items[0].id === 'volume_limit_view') {
       handleMenuClick();
+      return;
+    }
+
+    if (activeMenu.items.length === 1 && (activeMenu.items[0].id === 'search_view' || activeMenu.items[0].id === 'search_podcasts_view' || activeMenu.items[0].id.startsWith('podcast_episodes_view_'))) {
+      const event = new KeyboardEvent('keydown', { key: 'Enter' });
+      window.dispatchEvent(event);
       return;
     }
 
@@ -429,7 +472,18 @@ export const Ipod: React.FC = () => {
         await saveSong(song);
         setState(prev => ({ ...prev, library: [...prev.library, song] }));
       }
-      playSong(song);
+      if (song.mediaType === 'podcast_show') {
+        // Navigate to the podcast episodes menu
+        setNavDirection('forward');
+        setState(prev => ({
+          ...prev,
+          menuHistory: [...prev.menuHistory, `podcast_${song.id}`],
+          currentMenuId: `podcast_${song.id}`,
+          selectedIndex: 0,
+        }));
+      } else {
+        playSong(song);
+      }
     } catch (e: any) {
       console.warn("Failed to save streamed song", e?.message || e);
     }

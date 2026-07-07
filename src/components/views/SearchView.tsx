@@ -36,62 +36,21 @@ export const SearchView: React.FC<SearchViewProps> = ({ isDarkMode, mode = 'musi
         
         if (data.results) {
           if (mode === 'podcast') {
-            // Need to parse the RSS feed for each podcast to get the latest episode
             const parsedPodcasts: Song[] = [];
             for (const r of data.results) {
               if (r.feedUrl) {
-                 try {
-                   const proxies = [
-                     `https://api.allorigins.win/get?url=${encodeURIComponent(r.feedUrl)}`,
-                     `https://corsproxy.io/?${encodeURIComponent(r.feedUrl)}`
-                   ];
-                   
-                   let audioUrl = '';
-                   let episodeTitle = r.collectionName;
-                   
-                   for (const proxy of proxies) {
-                     try {
-                       const feedRes = await fetch(proxy);
-                       if (feedRes.ok) {
-                         const wrapper = await feedRes.json();
-                         const xmlText = wrapper.contents || wrapper;
-                         if (xmlText) {
-                           const parser = new DOMParser();
-                           const xmlDoc = parser.parseFromString(xmlText, "text/xml");
-                           const items = xmlDoc.getElementsByTagName("item");
-                           if (items && items.length > 0) {
-                             const item = items[0];
-                             const titleEls = item.getElementsByTagName("title");
-                             if (titleEls.length > 0) {
-                               episodeTitle = titleEls[0].textContent || episodeTitle;
-                             }
-                             const enclosureEls = item.getElementsByTagName("enclosure");
-                             if (enclosureEls.length > 0) {
-                               audioUrl = enclosureEls[0].getAttribute("url") || enclosureEls[0].getAttribute("link") || "";
-                               if (audioUrl) break;
-                             }
-                           }
-                         }
-                       }
-                     } catch(e) {}
-                     if (audioUrl) break;
-                   }
-                   
-                   if (audioUrl) {
-                     parsedPodcasts.push({
-                       id: r.collectionId.toString() + Math.random().toString(),
-                       title: episodeTitle,
-                       artist: r.artistName,
-                       album: r.collectionName,
-                       url: audioUrl,
-                       coverArt: r.artworkUrl100?.replace('100x100', '600x600'),
-                       duration: 0,
-                       source: 'stream',
-                       streamId: audioUrl,
-                       mediaType: 'podcast'
-                     });
-                   }
-                 } catch(e) {}
+                 parsedPodcasts.push({
+                   id: r.collectionId.toString(),
+                   title: r.collectionName,
+                   artist: r.artistName,
+                   album: 'Podcast',
+                   url: r.feedUrl, // save feedUrl in the url field
+                   coverArt: r.artworkUrl100?.replace('100x100', '600x600'),
+                   duration: 0,
+                   source: 'stream',
+                   streamId: r.feedUrl,
+                   mediaType: 'podcast_show'
+                 });
               }
             }
             setResults(parsedPodcasts);

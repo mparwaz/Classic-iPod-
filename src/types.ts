@@ -32,7 +32,7 @@ export interface Song {
   duration: number;
   source?: 'local' | 'stream';
   streamId?: string;
-  mediaType?: 'audio' | 'video';
+  mediaType?: 'audio' | 'video' | 'podcast' | 'podcast_show';
 }
 
 export interface IpodState {

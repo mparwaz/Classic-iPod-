@@ -6,6 +6,7 @@ import { AnalyticsView } from './AnalyticsView';
 import { SearchView } from './SearchView';
 import { NowPlayingView } from './NowPlayingView';
 import { VolumeLimitView } from './VolumeLimitView';
+import { PodcastEpisodesView } from './PodcastEpisodesView';
 
 interface MenuViewProps {
   menu: Menu;
@@ -43,6 +44,15 @@ export const MenuView: React.FC<MenuViewProps> = ({
         {menu.items[0].id === 'volume_limit_view' && <VolumeLimitView isDarkMode={isDarkMode} volumeLimit={volumeLimit} />}
         {menu.items[0].id === 'search_view' && onSearchSelect && <SearchView isDarkMode={isDarkMode} mode="music" onSelectSong={onSearchSelect} />}
         {menu.items[0].id === 'search_podcasts_view' && onSearchSelect && <SearchView isDarkMode={isDarkMode} mode="podcast" onSelectSong={onSearchSelect} />}
+        {menu.items[0].id.startsWith('podcast_episodes_view_') && onSearchSelect && (
+          <PodcastEpisodesView 
+            isDarkMode={isDarkMode} 
+            podcastUrl={menu.items[0].value as string} 
+            podcastTitle={menu.title} 
+            podcastArt={menu.items[0].image}
+            onSelectEpisode={onSearchSelect} 
+          />
+        )}
         {menu.items[0].id === 'np_view' && (
           <NowPlayingView 
             isDarkMode={isDarkMode} 
