@@ -201,7 +201,7 @@ export const Ipod: React.FC = () => {
 
     if (activeMenu.items.length === 1 && activeMenu.items[0].id === 'np_view') {
       const seekAmount = 5 * direction;
-      if (state.currentSong?.source === 'stream' && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
+      if (state.currentSong?.source === 'stream' && state.currentSong?.mediaType !== 'podcast' && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
         const currentTime = ytPlayerRef.current.getCurrentTime() || 0;
         const duration = ytPlayerRef.current.getDuration() || 0;
         const newTime = Math.max(0, Math.min(duration, currentTime + seekAmount));
@@ -358,7 +358,7 @@ export const Ipod: React.FC = () => {
     }));
     setNavDirection('forward');
 
-    if (song.source === 'stream') {
+    if (song.source === 'stream' && song.mediaType !== 'podcast') {
       if (audioRef.current) audioRef.current.pause();
       
       let videoId = song.streamId;
@@ -463,7 +463,7 @@ export const Ipod: React.FC = () => {
     const isNewSong = lastSongRef.current !== state.currentSong?.id;
     lastSongRef.current = state.currentSong?.id || null;
 
-    if (state.currentSong?.source === 'stream') {
+    if (state.currentSong?.source === 'stream' && state.currentSong?.mediaType !== 'podcast') {
       if (ytPlayerRef.current?.playVideo) {
         if (state.isPlaying && !isNewSong) {
           ytPlayerRef.current.playVideo();
@@ -485,11 +485,11 @@ export const Ipod: React.FC = () => {
         audioRef.current.pause();
       }
     }
-  }, [state.isPlaying, state.currentSong?.url, state.currentSong?.source, state.currentSong?.id]);
+  }, [state.isPlaying, state.currentSong?.url, state.currentSong?.source, state.currentSong?.id, state.currentSong?.mediaType]);
 
   useEffect(() => {
     let ytInterval: any;
-    if (state.isPlaying && state.currentSong?.source === 'stream') {
+    if (state.isPlaying && state.currentSong?.source === 'stream' && state.currentSong?.mediaType !== 'podcast') {
       ytInterval = setInterval(() => {
         if (ytPlayerRef.current?.getCurrentTime && ytPlayerRef.current?.getDuration) {
           const currentTime = ytPlayerRef.current.getCurrentTime();
@@ -649,7 +649,7 @@ export const Ipod: React.FC = () => {
           <div id="ipod-screen-container" className="w-full h-full rounded-[10px] overflow-hidden relative" style={{ filter: `brightness(${state.brightness}%)` }}>
             <video 
               ref={audioRef}
-              src={state.currentSong?.url || undefined}
+              src={state.currentSong?.source === 'stream' && state.currentSong?.mediaType !== 'podcast' ? undefined : (state.currentSong?.url || undefined)}
               autoPlay={state.isPlaying}
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={(e) => {

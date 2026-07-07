@@ -84,13 +84,19 @@ export const menus: Record<string, Menu> = {
   video_settings: { id: 'video_settings', title: 'Video Settings', items: [{ id: 'tv_out', label: 'TV Out', type: 'toggle', value: 'Off', image: settingsImage }] },
   search: {
     id: 'search',
-    title: 'Search',
+    title: 'Search Music',
     items: [
       { id: 'search_view', label: 'Search iTunes', type: 'search' }
     ]
   },
   photos: { id: 'photos', title: 'Photos', items: [{ id: 'no_photos', label: 'No Photos', type: 'info', image: photoImage }] },
-  podcasts: { id: 'podcasts', title: 'Podcasts', items: [{ id: 'no_podcasts', label: 'No Podcasts', type: 'info', image: podcastImage }] },
+  podcasts: {
+    id: 'podcasts',
+    title: 'Podcasts',
+    items: [
+      { id: 'search_podcasts_view', label: 'Search Podcasts', type: 'search' }
+    ]
+  },
   nowplaying: {
     id: 'nowplaying',
     title: 'Now Playing',

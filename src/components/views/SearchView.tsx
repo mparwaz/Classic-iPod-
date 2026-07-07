@@ -5,10 +5,11 @@ import { motion } from 'motion/react';
 
 interface SearchViewProps {
   isDarkMode: boolean;
+  mode?: 'music' | 'podcast';
   onSelectSong: (song: Song) => void;
 }
 
-export const SearchView: React.FC<SearchViewProps> = ({ isDarkMode, onSelectSong }) => {
+export const SearchView: React.FC<SearchViewProps> = ({ isDarkMode, mode = 'music', onSelectSong }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Song[]>([]);
   const [loading, setLoading] = useState(false);
@@ -29,22 +30,85 @@ export const SearchView: React.FC<SearchViewProps> = ({ isDarkMode, onSelectSong
       
       setLoading(true);
       try {
-        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=20`);
+        const mediaParam = mode === 'podcast' ? 'podcast' : 'music';
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=${mediaParam}&limit=20`);
         const data = await res.json();
         
         if (data.results) {
-          const songs: Song[] = data.results.map((r: any) => ({
-            id: r.trackId.toString(),
-            title: r.trackName,
-            artist: r.artistName,
-            album: r.collectionName,
-            url: r.previewUrl,
-            coverArt: r.artworkUrl100?.replace('100x100', '600x600'),
-            duration: Math.floor(r.trackTimeMillis / 1000),
-            source: 'stream',
-            streamId: r.previewUrl
-          }));
-          setResults(songs);
+          if (mode === 'podcast') {
+            // Need to parse the RSS feed for each podcast to get the latest episode
+            const parsedPodcasts: Song[] = [];
+            for (const r of data.results) {
+              if (r.feedUrl) {
+                 try {
+                   const proxies = [
+                     `https://api.allorigins.win/get?url=${encodeURIComponent(r.feedUrl)}`,
+                     `https://corsproxy.io/?${encodeURIComponent(r.feedUrl)}`
+                   ];
+                   
+                   let audioUrl = '';
+                   let episodeTitle = r.collectionName;
+                   
+                   for (const proxy of proxies) {
+                     try {
+                       const feedRes = await fetch(proxy);
+                       if (feedRes.ok) {
+                         const wrapper = await feedRes.json();
+                         const xmlText = wrapper.contents || wrapper;
+                         if (xmlText) {
+                           const parser = new DOMParser();
+                           const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+                           const items = xmlDoc.getElementsByTagName("item");
+                           if (items && items.length > 0) {
+                             const item = items[0];
+                             const titleEls = item.getElementsByTagName("title");
+                             if (titleEls.length > 0) {
+                               episodeTitle = titleEls[0].textContent || episodeTitle;
+                             }
+                             const enclosureEls = item.getElementsByTagName("enclosure");
+                             if (enclosureEls.length > 0) {
+                               audioUrl = enclosureEls[0].getAttribute("url") || enclosureEls[0].getAttribute("link") || "";
+                               if (audioUrl) break;
+                             }
+                           }
+                         }
+                       }
+                     } catch(e) {}
+                     if (audioUrl) break;
+                   }
+                   
+                   if (audioUrl) {
+                     parsedPodcasts.push({
+                       id: r.collectionId.toString() + Math.random().toString(),
+                       title: episodeTitle,
+                       artist: r.artistName,
+                       album: r.collectionName,
+                       url: audioUrl,
+                       coverArt: r.artworkUrl100?.replace('100x100', '600x600'),
+                       duration: 0,
+                       source: 'stream',
+                       streamId: audioUrl,
+                       mediaType: 'podcast'
+                     });
+                   }
+                 } catch(e) {}
+              }
+            }
+            setResults(parsedPodcasts);
+          } else {
+            const songs: Song[] = data.results.map((r: any) => ({
+              id: r.trackId.toString(),
+              title: r.trackName,
+              artist: r.artistName,
+              album: r.collectionName,
+              url: r.previewUrl,
+              coverArt: r.artworkUrl100?.replace('100x100', '600x600'),
+              duration: Math.floor(r.trackTimeMillis / 1000),
+              source: 'stream',
+              streamId: r.previewUrl
+            }));
+            setResults(songs);
+          }
           setSelectedIndex(0);
         }
       } catch (e) {
@@ -56,7 +120,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ isDarkMode, onSelectSong
 
     const debounce = setTimeout(fetchResults, 500);
     return () => clearTimeout(debounce);
-  }, [query]);
+  }, [query, mode]);
 
   // Handle keyboard navigation for the search results (since the physical wheel isn't hooked up directly to this input field yet)
   const handleKeyDown = (e: React.KeyboardEvent) => {

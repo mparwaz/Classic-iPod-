@@ -41,7 +41,8 @@ export const MenuView: React.FC<MenuViewProps> = ({
       )}>
         {menu.items[0].id === 'chart' && <AnalyticsView isDarkMode={isDarkMode} />}
         {menu.items[0].id === 'volume_limit_view' && <VolumeLimitView isDarkMode={isDarkMode} volumeLimit={volumeLimit} />}
-        {menu.items[0].id === 'search_view' && onSearchSelect && <SearchView isDarkMode={isDarkMode} onSelectSong={onSearchSelect} />}
+        {menu.items[0].id === 'search_view' && onSearchSelect && <SearchView isDarkMode={isDarkMode} mode="music" onSelectSong={onSearchSelect} />}
+        {menu.items[0].id === 'search_podcasts_view' && onSearchSelect && <SearchView isDarkMode={isDarkMode} mode="podcast" onSelectSong={onSearchSelect} />}
         {menu.items[0].id === 'np_view' && (
           <NowPlayingView 
             isDarkMode={isDarkMode} 
