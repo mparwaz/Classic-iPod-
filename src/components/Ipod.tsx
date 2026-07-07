@@ -347,7 +347,7 @@ export const Ipod: React.FC = () => {
     }
   };
 
-  const playSong = (song: Song) => {
+  const playSong = async (song: Song) => {
     setState(prev => ({
       ...prev,
       currentSong: song,
@@ -360,11 +360,59 @@ export const Ipod: React.FC = () => {
 
     if (song.source === 'stream') {
       if (audioRef.current) audioRef.current.pause();
-      if (ytPlayerRef.current?.loadPlaylist) {
-        ytPlayerRef.current.loadPlaylist({
-          list: `${song.title} ${song.artist}`,
-          listType: 'search'
-        });
+      
+      let videoId = song.streamId;
+      // If it's still the iTunes preview URL, resolve it to a YouTube video ID
+      if (videoId && videoId.includes('apple.com')) {
+         try {
+           const queryStr = `${song.artist} - ${song.title} (Official Audio)`;
+           const proxies = [
+             "https://invidious.projectsegfau.lt",
+             "https://yewtu.be",
+             "https://iv.melmac.space"
+           ];
+           
+           let resolvedId = null;
+           for (const proxy of proxies) {
+             try {
+                const res = await fetch(`${proxy}/api/v1/search?q=${encodeURIComponent(queryStr)}&type=video`);
+                if (res.ok) {
+                   const data = await res.json();
+                   if (data && data.length > 0) {
+                      resolvedId = data[0].videoId;
+                      break;
+                   }
+                }
+             } catch (e) {
+                console.warn(`Proxy ${proxy} failed`);
+             }
+           }
+           if (resolvedId) {
+              videoId = resolvedId;
+              // update the song in state and DB so we don't fetch again
+              const updatedSong = { ...song, streamId: resolvedId };
+              setState(prev => ({
+                 ...prev,
+                 currentSong: updatedSong,
+                 library: prev.library.map(s => s.id === song.id ? updatedSong : s)
+              }));
+              saveSong(updatedSong).catch(console.warn);
+           }
+         } catch (e) {
+           console.error("Failed to resolve YouTube ID", e);
+         }
+      }
+
+      if (ytPlayerRef.current?.loadVideoById) {
+        if (videoId && !videoId.includes('apple.com')) {
+           ytPlayerRef.current.loadVideoById({ videoId, startSeconds: 0 });
+        } else {
+           // fallback to search playlist
+           ytPlayerRef.current.loadPlaylist({
+             list: `${song.title} ${song.artist}`,
+             listType: 'search'
+           });
+        }
         ytPlayerRef.current.setVolume(state.volumeLimit || 100);
       }
     } else {
